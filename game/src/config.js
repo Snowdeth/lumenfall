@@ -4,7 +4,7 @@
 /** The fixed simulation step, in seconds. */
 export const STEP = 1 / 60;
 /** The game is drawn at a 16:9 field of view and letterboxed to the window. */
-export const VIEW = { aspect: 16 / 9, fov: 1.3, near: 0.06, far: 90 };
+export const VIEW = { aspect: 16 / 9, fov: 1.3, near: 0.06, far: 160 };
 
 /** The voxel grid: 48 x 64 x 48 blocks, three chunks across, four up. */
 export const WORLD = { x: 48, y: 64, z: 48 };
@@ -48,6 +48,8 @@ export const CRYSTAL = 3;
 export const LAMP = 4;
 export const BEDROCK = 5;
 export const DEEPROCK = 6;
+export const CLAY = 7;
+export const BLUEROCK = 8;
 
 /**
  * The five materials. `color` is linear-ish RGB, `light` is the glow a block throws on its
@@ -83,15 +85,21 @@ export const BLOCKS = [
     drop: 1,
     light: null,
   },
+  { name: 'clay', label: 'Lempung', color: [0.60, 0.25, 0.17], solid: true, mineable: true, drop: 1, light: null },
+  { name: 'bluerock', label: 'Batu Biru', color: [0.26, 0.45, 0.82], solid: true, mineable: true, drop: 1, light: null },
 ];
 
 /** The four blocks the player can carry and place, in hotbar order (keys 1 to 4). */
 export const HOTBAR = [STONE, WOOD, CRYSTAL, LAMP];
 export const START_STOCK = { [STONE]: 12, [WOOD]: 6, [CRYSTAL]: 2, [LAMP]: 0 };
 
-/** Ambient darkness, the faint height gradient, and the fog that hides the far end of the cave. */
+/**
+ * Ambient darkness, the faint height gradient, and the dark distance fog. The fog takes its
+ * colour from the sky gradient behind the cave, so far pillars dissolve into the dark instead of
+ * ending on a hard silhouette; the falloff is smooth from near to far.
+ */
 export const AMBIENT = 0.235;
-export const FOG = { near: 8, far: 40, color: [0.03, 0.04, 0.062] };
+export const FOG = { near: 9, far: 54 };
 export const SKY = { top: [0.034, 0.048, 0.082], bottom: [0.011, 0.014, 0.024] };
 
 /** Seed colours for the two kinds of light seed glow. */

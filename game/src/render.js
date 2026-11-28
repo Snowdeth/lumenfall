@@ -4,30 +4,39 @@
 import { FOG, SEED_COLOR, SKY, VIEW } from './config.js';
 import { buildChunkMesh } from './mesh.js';
 
+// Fog is worked out per pixel, from a smooth distance curve, into the very colour the backdrop
+// is painted at that height — so the pillars at the far end of the cave thin out into the dark
+// instead of meeting it on a hard edge.
 const WORLD_VS = `
 attribute vec3 aPos;
 attribute vec3 aCol;
 uniform mat4 uProj;
 uniform mat4 uView;
-uniform float uFogNear;
-uniform float uFogFar;
 varying vec3 vCol;
-varying float vFog;
+varying float vDist;
+varying float vNdcY;
 void main() {
   vec4 eye = uView * vec4(aPos, 1.0);
-  float d = length(eye.xyz);
-  vFog = clamp((d - uFogNear) / (uFogFar - uFogNear), 0.0, 1.0);
+  vDist = length(eye.xyz);
   vCol = aCol;
   gl_Position = uProj * eye;
+  vNdcY = gl_Position.y / gl_Position.w;
 }`;
 
 const WORLD_FS = `
 precision mediump float;
-uniform vec3 uFogColor;
+uniform float uFogNear;
+uniform float uFogFar;
+uniform vec3 uFogTop;
+uniform vec3 uFogBottom;
 varying vec3 vCol;
-varying float vFog;
+varying float vDist;
+varying float vNdcY;
 void main() {
-  gl_FragColor = vec4(mix(vCol, uFogColor, vFog), 1.0);
+  float height = clamp(vNdcY * 0.5 + 0.5, 0.0, 1.0);
+  vec3 fogColor = mix(uFogBottom, uFogTop, pow(height, 1.25));
+  float fog = smoothstep(uFogNear, uFogFar, vDist);
+  gl_FragColor = vec4(mix(vCol, fogColor, fog), 1.0);
 }`;
 
 const BACK_VS = `
@@ -53,25 +62,31 @@ attribute vec2 aCorner;
 attribute vec3 aCol;
 uniform mat4 uProj;
 uniform mat4 uView;
+uniform float uFogNear;
+uniform float uFogFar;
 varying vec2 vCorner;
 varying vec3 vCol;
+varying float vFade;
 void main() {
   vCorner = aCorner;
   vCol = aCol;
-  gl_Position = uProj * uView * vec4(aPos, 1.0);
+  vec4 eye = uView * vec4(aPos, 1.0);
+  vFade = 1.0 - smoothstep(uFogNear, uFogFar, length(eye.xyz));
+  gl_Position = uProj * eye;
 }`;
 
 const SPRITE_FS = `
 precision mediump float;
 varying vec2 vCorner;
 varying vec3 vCol;
+varying float vFade;
 void main() {
   float d = length(vCorner);
   if (d > 1.0) discard;
   float glow = pow(1.0 - d, 2.3);
   float core = smoothstep(0.42, 0.0, d);
-  vec3 c = vCol * (glow * 1.1 + core * 1.55);
-  gl_FragColor = vec4(c, glow * 0.9 + core);
+  vec3 c = vCol * (glow * 1.1 + core * 1.55) * vFade;
+  gl_FragColor = vec4(c, (glow * 0.9 + core) * vFade);
 }`;
 
 const MAX_SPRITES = 512;
@@ -148,7 +163,8 @@ export function createRenderer(canvas, world) {
     view: gl.getUniformLocation(worldProgram, 'uView'),
     fogNear: gl.getUniformLocation(worldProgram, 'uFogNear'),
     fogFar: gl.getUniformLocation(worldProgram, 'uFogFar'),
-    fogColor: gl.getUniformLocation(worldProgram, 'uFogColor'),
+    fogTop: gl.getUniformLocation(worldProgram, 'uFogTop'),
+    fogBottom: gl.getUniformLocation(worldProgram, 'uFogBottom'),
   };
 
   const backProgram = program(gl, BACK_VS, BACK_FS);
@@ -169,6 +185,8 @@ export function createRenderer(canvas, world) {
     col: gl.getAttribLocation(spriteProgram, 'aCol'),
     proj: gl.getUniformLocation(spriteProgram, 'uProj'),
     view: gl.getUniformLocation(spriteProgram, 'uView'),
+    fogNear: gl.getUniformLocation(spriteProgram, 'uFogNear'),
+    fogFar: gl.getUniformLocation(spriteProgram, 'uFogFar'),
   };
 
   const spriteBuffer = gl.createBuffer();
@@ -332,6 +350,8 @@ export function createRenderer(canvas, world) {
     gl.useProgram(spriteProgram);
     gl.uniformMatrix4fv(spriteLoc.proj, false, proj);
     gl.uniformMatrix4fv(spriteLoc.view, false, view);
+    gl.uniform1f(spriteLoc.fogNear, FOG.near);
+    gl.uniform1f(spriteLoc.fogFar, FOG.far);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
     gl.depthMask(false);
@@ -372,7 +392,8 @@ export function createRenderer(canvas, world) {
     gl.uniformMatrix4fv(worldLoc.view, false, view);
     gl.uniform1f(worldLoc.fogNear, FOG.near);
     gl.uniform1f(worldLoc.fogFar, FOG.far);
-    gl.uniform3f(worldLoc.fogColor, FOG.color[0], FOG.color[1], FOG.color[2]);
+    gl.uniform3f(worldLoc.fogTop, SKY.top[0], SKY.top[1], SKY.top[2]);
+    gl.uniform3f(worldLoc.fogBottom, SKY.bottom[0], SKY.bottom[1], SKY.bottom[2]);
 
     gl.enableVertexAttribArray(worldLoc.pos);
     gl.enableVertexAttribArray(worldLoc.col);
