@@ -1,43 +1,100 @@
-// Every tuning number of Pocket Quarry in one place: the world's size, the blocks, the player's
-// body and speed, and how far it reaches. Tiles are the unit of length; seconds the unit of time.
+// Lumenfall: every tuning number lives here. The world is measured in blocks, time in seconds,
+// and the one rule that matters is that "up" is where the player falls to.
 
 /** The fixed simulation step, in seconds. */
 export const STEP = 1 / 60;
-/** The drawing surface, in pixels; the canvas is scaled to the window. */
-export const VIEW = { width: 1280, height: 720 };
-/** One tile on screen, in pixels. */
-export const TILE = 32;
-/** The world, in tiles. */
-export const WORLD = { width: 72, height: 44, surface: 14 };
-/** How many gems a world hides, and how many lava pools lie at its bottom. */
-export const GEMS = 6;
-export const LAVA_POOLS = 4;
-/** Every this many seconds each loose block with air under it falls one tile: the twist. */
-export const FALL_EVERY = 0.12;
+/** The game is drawn at a 16:9 field of view and letterboxed to the window. */
+export const VIEW = { aspect: 16 / 9, fov: 1.3, near: 0.06, far: 90 };
+
+/** The voxel grid: 48 x 64 x 48 blocks, three chunks across, four up. */
+export const WORLD = { x: 48, y: 64, z: 48 };
+/** The underside of the great stone ceiling: the surface the player stands on. */
+export const SLAB_Y = 38;
+/** Above this height the stone turns to bedrock, so nobody digs out of the world. */
+export const CAP_Y = 62;
+/** Below this height the dark takes the player: no floor, only the abyss. */
+export const ABYSS_Y = 16;
+/** Edge length of one mesh chunk, in blocks. */
+export const CHUNK = 16;
+
+/** How far the player can reach to mine or place, in blocks. */
+export const REACH = 5.5;
+/** How many light seeds a world hides, and how many falls end a run. */
+export const SEEDS = 12;
+export const LIVES = 3;
+/** Pause between two mines or placements while the mouse is held, in seconds. */
+export const EDIT_COOLDOWN = 0.17;
+
+export const PLAYER = {
+  half: 0.32,
+  height: 1.72,
+  eye: 1.5,
+  walk: 5.6,
+  sprint: 8.2,
+  gravity: 24,
+  jump: 17.5,
+  riseCap: 20,
+  descendSpeed: 6.5,
+  descendGravity: 26,
+  frictionGround: 14,
+  frictionAir: 5,
+  safeAfter: 0.35,
+};
 
 export const AIR = 0;
-export const GRASS = 1;
-export const DIRT = 2;
-export const STONE = 3;
-export const SAND = 4;
-export const GEM = 5;
-export const LAVA = 6;
-export const BEDROCK = 7;
+export const STONE = 1;
+export const WOOD = 2;
+export const CRYSTAL = 3;
+export const LAMP = 4;
+export const BEDROCK = 5;
+export const DEEPROCK = 6;
 
-/** Each block kind: its name, its flat colour, whether it is solid, and whether it falls when nothing holds it. */
+/**
+ * The five materials. `color` is linear-ish RGB, `light` is the glow a block throws on its
+ * neighbours (baked into the mesh), and `stock` is how much the player starts with.
+ */
 export const BLOCKS = [
-  { name: 'Air', color: null, solid: false, loose: false },
-  { name: 'Grass', color: '#4f9a3a', solid: true, loose: false },
-  { name: 'Dirt', color: '#8a5a36', solid: true, loose: false },
-  { name: 'Stone', color: '#7b7f87', solid: true, loose: false },
-  { name: 'Sand', color: '#d8c27a', solid: true, loose: true },
-  { name: 'Gem', color: '#43d1e0', solid: true, loose: false },
-  { name: 'Lava', color: '#e2541c', solid: false, loose: false },
-  { name: 'Bedrock', color: '#2c2d33', solid: true, loose: false },
+  { name: 'air', label: 'Air', color: [0, 0, 0], solid: false, mineable: false, light: null },
+  { name: 'stone', label: 'Batu', color: [0.40, 0.44, 0.55], solid: true, mineable: true, light: null },
+  { name: 'wood', label: 'Kayu', color: [0.52, 0.33, 0.17], solid: true, mineable: true, light: null },
+  {
+    name: 'crystal',
+    label: 'Kristal',
+    color: [0.36, 0.88, 0.94],
+    solid: true,
+    mineable: true,
+    light: { color: [0.28, 0.74, 0.95], radius: 7.5, strength: 0.62 },
+  },
+  {
+    name: 'lamp',
+    label: 'Lampu',
+    color: [1.0, 0.72, 0.36],
+    solid: true,
+    mineable: true,
+    light: { color: [1.0, 0.62, 0.26], radius: 10.5, strength: 0.92 },
+  },
+  { name: 'bedrock', label: 'Batuan Dasar', color: [0.15, 0.17, 0.23], solid: true, mineable: false, light: null },
+  {
+    name: 'deeprock',
+    label: 'Batu Dalam',
+    color: [0.21, 0.23, 0.32],
+    solid: true,
+    mineable: true,
+    drop: 1,
+    light: null,
+  },
 ];
 
-/** The blocks the player can place, in hotbar order (keys 1 to 3); grass digs out as dirt. */
-export const HOTBAR = [DIRT, SAND, STONE];
+/** The four blocks the player can carry and place, in hotbar order (keys 1 to 4). */
+export const HOTBAR = [STONE, WOOD, CRYSTAL, LAMP];
+export const START_STOCK = { [STONE]: 12, [WOOD]: 6, [CRYSTAL]: 2, [LAMP]: 0 };
 
-export const PLAYER = { width: 0.75, height: 1.7, speed: 6, jump: 11.5, gravity: 32, reach: 4.5 };
-export const BEST_KEY = 'pocket-quarry-best';
+/** Ambient darkness, the faint height gradient, and the fog that hides the far end of the cave. */
+export const AMBIENT = 0.235;
+export const FOG = { near: 8, far: 40, color: [0.03, 0.04, 0.062] };
+export const SKY = { top: [0.034, 0.048, 0.082], bottom: [0.011, 0.014, 0.024] };
+
+/** Seed colours for the two kinds of light seed glow. */
+export const SEED_COLOR = [1.0, 0.86, 0.55];
+
+export const BEST_KEY = 'lumenfall-best';
