@@ -9,6 +9,11 @@ const fmt = (seconds) => {
   return `${m}:${String(s).padStart(2, '0')}`;
 };
 
+const clock = (seconds) => {
+  const total = Math.max(0, Math.floor(seconds));
+  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+};
+
 const seedPips = () => Array.from({ length: SEEDS }, (_, i) => `<i data-seed="${i}"></i>`).join('');
 const lifePips = () => Array.from({ length: LIVES }, (_, i) => `<i data-life="${i}"></i>`).join('');
 
@@ -19,13 +24,14 @@ export function createUI(onAction) {
   const seedCount = document.getElementById('seed-count');
   const seedRow = document.getElementById('seed-pips');
   const lifeRow = document.getElementById('life-pips');
+  const hudTime = document.getElementById('hud-time');
   const hint = document.getElementById('hint');
   const flash = document.getElementById('flash');
   const hotbar = document.getElementById('hotbar');
 
-  let help = false;
   let shown = '';
   let signal = '';
+  let stamp = '';
 
   seedRow.innerHTML = seedPips();
   lifeRow.innerHTML = lifePips();
@@ -138,14 +144,15 @@ export function createUI(onAction) {
         ${stats(run)}
         <div class="actions">
           <button data-action="restart">Coba dunia baru</button>
+          <button class="ghost" data-action="help">Cara main</button>
         </div>
       </div>
     </div>`;
   }
 
-  function update(game) {
+  function update(game, helpOpen) {
     const { run } = game;
-    const next = help ? 'help' : run.mode;
+    const next = helpOpen ? 'help' : run.mode;
     if (next !== shown) {
       shown = next;
       if (next === 'title') screen.innerHTML = title();
@@ -156,7 +163,7 @@ export function createUI(onAction) {
       else screen.innerHTML = '';
     }
 
-    const playing = run.mode === 'play' && !help;
+    const playing = run.mode === 'play' && !helpOpen;
     hud.classList.toggle('hide', !playing);
     crosshair.classList.toggle('hide', !playing);
     screen.classList.toggle('hide', playing);
@@ -164,6 +171,12 @@ export function createUI(onAction) {
     if (!playing) {
       flash.style.opacity = '0';
       return;
+    }
+
+    const nextStamp = clock(run.time);
+    if (nextStamp !== stamp) {
+      stamp = nextStamp;
+      hudTime.textContent = nextStamp;
     }
 
     const message = run.messageTimer > 0 ? run.message : '';

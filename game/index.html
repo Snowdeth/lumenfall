@@ -40,6 +40,7 @@
     position: absolute; top: 18px; left: 18px; right: 18px;
     display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;
   }
+  #hud .top-right { display: flex; align-items: flex-start; gap: 12px; }
   .pill {
     display: flex; align-items: center; gap: 10px;
     padding: 8px 14px; border-radius: 999px;
@@ -64,6 +65,7 @@
   }
   .pips.lives i.spent { background: #7a3540; box-shadow: 0 0 10px rgba(200, 60, 80, 0.5); }
   #seed-count { color: #fff1d3; font-weight: 700; letter-spacing: 0.08em; }
+  #hud-time { color: #fff1d3; font-weight: 700; letter-spacing: 0.08em; font-variant-numeric: tabular-nums; }
 
   #hud .bottom {
     position: absolute; left: 0; right: 0; bottom: 20px;
@@ -204,9 +206,15 @@
       <span id="seed-pips" class="pips"></span>
       <span id="seed-count">0/12</span>
     </div>
-    <div class="pill">
-      <span class="label">Jatuh</span>
-      <span id="life-pips" class="pips lives"></span>
+    <div class="top-right">
+      <div class="pill">
+        <span class="label">Waktu</span>
+        <span id="hud-time">00:00</span>
+      </div>
+      <div class="pill">
+        <span class="label">Jatuh</span>
+        <span id="life-pips" class="pips lives"></span>
+      </div>
     </div>
   </div>
   <div class="bottom">

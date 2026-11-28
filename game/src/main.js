@@ -183,7 +183,7 @@ function frame(now) {
     game.tick(dt);
   }
 
-  ui.update(game);
+  ui.update(game, helpOpen);
   renderer.sync();
   renderer.draw(game.view());
 
